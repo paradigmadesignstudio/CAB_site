@@ -15,7 +15,6 @@ import { FindMemberStatsSection } from "./components/FindMemberStatsSection";
 import { SearchSection } from "./components/SearchSection";
 import { WorkshopsGrid } from "./components/WorkshopsGrid";
 import { BecomeSubscriberCTA } from "./components/BecomeSubscriberCTA";
-import { Disclaimer } from "./components/Disclaimer";
 import { FAQAccordion } from "@/pages/components/FAQAccordion";
 import { CollapsibleMap } from "./components/CollapsibleMap";
 import { formatResultsLabel } from "@/lib/formatResultsLabel";
@@ -74,6 +73,7 @@ export default function FindMemberPage({
             searchTerm={searchTerm}
             onSearchTermChange={setSearchTerm}
             brazilStates={brazilStates}
+            disclaimer={pageContent.disclaimer}
           />
         </PremiumZebraBand>
 
@@ -115,10 +115,6 @@ export default function FindMemberPage({
             buttonText={pageContent.becomeAssociate.buttonText}
             link={pageContent.becomeAssociate.link}
           />
-        </PremiumZebraBand>
-
-        <PremiumZebraBand tone="surface" className="py-10 sm:py-12">
-          <Disclaimer text={pageContent.disclaimer} />
         </PremiumZebraBand>
 
         <FAQSectionBlock content={pageContent.faq}>

@@ -6,7 +6,7 @@
   "hero": {
     "badge": "REDE DE OFICINAS",
     "title": "A maior rede de especialistas em câmbio automático do Brasil",
-    "description": "Encontre uma oficina parceira CAB perto de você e tenha a garantia de um serviço de alta qualidade. Nossos assinantes têm acesso ao que há de mais moderno em informação técnica."
+    "description": "Encontre uma oficina da rede CAB perto de você. Os assinantes têm acesso ao que há de mais moderno em informação técnica."
   },
   "stats": [
     { "value": "+2000", "label": "Oficinas Parceiras" },
@@ -50,7 +50,7 @@
     "buttonText": "Quero fazer parte da rede",
     "link": "/planos"
   },
-  "disclaimer": "As oficinas listadas são empresas independentes que utilizam a plataforma educacional da CAB. A Câmbio Automático do Brasil não possui vínculo operacional, societário ou responsabilidade sobre os serviços prestados por essas empresas.",
+  "disclaimer": "As empresas da rede utilizam apenas os materiais técnicos e a assessoria da CAB. A Câmbio Automático do Brasil não se responsabiliza pelo trabalho realizado por elas.",
   "backLink": {
     "href": "/oficinas",
     "label": "Voltar para lista de oficinas"

@@ -1,4 +1,5 @@
 import { Search, MapPin } from "lucide-react";
+import { Disclaimer } from "./Disclaimer";
 
 interface SearchSectionProps {
   selectedState: string;
@@ -6,6 +7,7 @@ interface SearchSectionProps {
   searchTerm: string;
   onSearchTermChange: (term: string) => void;
   brazilStates: string[];
+  disclaimer: string;
 }
 
 const inputClassName =
@@ -17,9 +19,12 @@ export function SearchSection({
   searchTerm,
   onSearchTermChange,
   brazilStates,
+  disclaimer,
 }: SearchSectionProps) {
   return (
     <section className="mx-auto max-w-4xl px-4 sm:px-6">
+      <Disclaimer text={disclaimer} />
+
       <p className="mb-4 text-center font-mono text-[10px] font-bold uppercase tracking-[0.28em] text-[#003B7A]/45">
         Buscar oficinas
       </p>
