@@ -15,6 +15,7 @@ use App\Http\Controllers\SeoController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\CabRavenController;
+use App\Services\Cab\CabRaven\CabRavenService;
 
 
 Route::get('/health', [HealthController::class, 'show'])->name('health');
@@ -78,7 +79,10 @@ Route::post('/suporte/contato', [SupportController::class, 'storeContact'])
     ->name('support.contact');
 
 // Landing da parceria CAB + Raven — acesso só por link direto (fora do menu).
-Route::get('/cabraven', [CabRavenController::class, 'index'])->name('cabraven');
+// A Raven manda o cliente para /cabraven/{maquina}; o número da máquina segue com o pré-cadastro ao CRM.
+Route::get('/cabraven/{maquina?}', [CabRavenController::class, 'index'])
+    ->where('maquina', CabRavenService::FORMATO_MAQUINA)
+    ->name('cabraven');
 Route::post('/cabraven', [CabRavenController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('cabraven.store');

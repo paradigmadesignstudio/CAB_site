@@ -26,9 +26,10 @@ class CabRavenController extends Controller
         private CabRavenService $service,
     ) {}
 
-    public function index(): View
+    /** $maquina = identificador do cliente Raven no link /cabraven/{maquina} (opcional). */
+    public function index(?string $maquina = null): View
     {
-        return view('cabraven');
+        return view('cabraven', ['ravenMaquina' => $maquina]);
     }
 
     /**
@@ -59,8 +60,9 @@ class CabRavenController extends Controller
 
     public function store(StoreCabRavenRequest $request): RedirectResponse
     {
-        /** @var array{tipo_documento: string, nome: string, documento: string, whatsapp: string, email: string} $dados */
-        $dados = $request->safe()->only(['tipo_documento', 'nome', 'documento', 'whatsapp', 'email']);
+        /** @var array{tipo_documento: string, nome: string, documento: string, whatsapp: string, email: string, raven_maquina?: ?string} $dados */
+        $dados = $request->safe()->only(['tipo_documento', 'nome', 'documento', 'whatsapp', 'email', 'raven_maquina']);
+        $maquina = $dados['raven_maquina'] ?? null;
 
         $resultado = $this->service->submit($dados);
 
@@ -68,9 +70,11 @@ class CabRavenController extends Controller
         Log::channel('cab')->info('cabraven_pre_cadastro', [
             'tipo_documento' => $dados['tipo_documento'],
             'resultado' => $resultado ?? 'indefinido',
+            'raven_maquina' => $maquina !== null,
         ]);
 
-        $redirect = redirect()->to(route('cabraven').'#cadastro');
+        // Volta para o mesmo link: o número da máquina continua na página se a pessoa enviar de novo.
+        $redirect = redirect()->to(route('cabraven', $maquina !== null ? ['maquina' => $maquina] : []).'#cadastro');
 
         if ($resultado === 'lead') {
             return $redirect->with('cabraven_sucesso', true);

@@ -89,6 +89,59 @@ class CabRavenPageTest extends TestCase
     }
 
     #[Test]
+    public function raven_link_with_machine_keeps_the_machine_in_the_form(): void
+    {
+        $this->get('/cabraven/350003')
+            ->assertOk()
+            ->assertSee('name="raven_maquina" value="350003"', false);
+
+        $this->get('/cabraven')->assertOk()->assertDontSee('name="raven_maquina"', false);
+    }
+
+    #[Test]
+    public function malformed_raven_link_is_404(): void
+    {
+        $this->get('/cabraven/abc')->assertNotFound();
+        $this->get('/cabraven/'.str_repeat('9', 21))->assertNotFound();
+    }
+
+    #[Test]
+    public function machine_goes_to_the_crm_and_back_to_the_same_link(): void
+    {
+        $this->configureApi();
+        Http::fake([self::URL => Http::response(['cliente' => false, 'lead' => 'criado'])]);
+
+        $this->post('/cabraven', $this->payload(['raven_maquina' => '350003']))
+            ->assertRedirect(route('cabraven', ['maquina' => '350003']).'#cadastro')
+            ->assertSessionHas('cabraven_sucesso', true);
+
+        Http::assertSent(fn (Request $request) => $request['raven_maquina'] === '350003');
+    }
+
+    #[Test]
+    public function form_without_machine_does_not_send_the_field(): void
+    {
+        $this->configureApi();
+        Http::fake([self::URL => Http::response(['cliente' => true])]);
+
+        $this->post('/cabraven', $this->payload())->assertRedirect(route('cabraven').'#cadastro');
+
+        Http::assertSent(fn (Request $request) => ! array_key_exists('raven_maquina', $request->data()));
+    }
+
+    #[Test]
+    public function tampered_machine_is_rejected_without_calling_the_crm(): void
+    {
+        $this->configureApi();
+        Http::fake();
+
+        $this->post('/cabraven', $this->payload(['raven_maquina' => '../etc']))
+            ->assertSessionHasErrors('raven_maquina');
+
+        Http::assertNothingSent();
+    }
+
+    #[Test]
     public function existing_lead_is_also_success(): void
     {
         $this->configureApi();

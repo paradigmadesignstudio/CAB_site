@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Services\Cab\CabRaven\CabRavenService;
 use App\Support\DocumentoBrasileiro;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -41,6 +42,8 @@ class StoreCabRavenRequest extends FormRequest
             'email' => ['required', 'email', 'max:190'],
             'consentimento' => ['accepted'],
             'site_empresa' => ['nullable', 'max:0'],
+            // Campo oculto, vem do link /cabraven/{maquina} da Raven.
+            'raven_maquina' => ['nullable', 'string', 'regex:/^'.CabRavenService::FORMATO_MAQUINA.'$/'],
         ];
     }
 
@@ -61,6 +64,7 @@ class StoreCabRavenRequest extends FormRequest
             'email.email' => 'Informe um e-mail válido.',
             'consentimento.accepted' => 'É necessário autorizar o uso dos dados para continuar.',
             'site_empresa.max' => 'Não foi possível registrar sua solicitação.',
+            'raven_maquina.regex' => 'Link da parceria inválido. Abra novamente o link enviado pela Raven.',
         ];
     }
 }
