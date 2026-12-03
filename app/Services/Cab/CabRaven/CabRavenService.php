@@ -14,8 +14,11 @@ use Illuminate\Support\Facades\Log;
  */
 class CabRavenService
 {
-    /** Número da máquina do cliente Raven no link /cabraven/{maquina}; o mesmo formato que o CRM aceita. */
+    /** Número da máquina no link /cabraven/{maquina}/{identificador}; o mesmo formato que o CRM aceita. */
     public const FORMATO_MAQUINA = '[0-9]{1,20}';
+
+    /** Identificador no link /cabraven/{maquina}/{identificador} (ex.: PIi4ZV4yipF_6nEe); o mesmo formato que o CRM aceita. */
+    public const FORMATO_IDENTIFICADOR = '[A-Za-z0-9_-]{1,64}';
 
     public function __construct(
         private CabApiClient $api,
@@ -31,7 +34,7 @@ class CabRavenService
     /**
      * Um POST só ao CRM: ele responde se o documento é de assinante ativo ou cria o lead.
      *
-     * @param  array{tipo_documento: string, nome: string, documento: string, whatsapp: string, email: string, raven_maquina?: ?string}  $dados
+     * @param  array{tipo_documento: string, nome: string, documento: string, whatsapp: string, email: string, raven_maquina?: ?string, raven_identificador?: ?string}  $dados
      * @return 'cliente'|'lead'|null null = não foi possível saber (não configurado, fora do ar,
      *                               erro ou resposta em formato desconhecido)
      */
@@ -52,8 +55,9 @@ class CabRavenService
                     'nome' => $dados['nome'],
                     'email' => $dados['email'],
                     'whatsapp' => $dados['whatsapp'],
-                    // Só vai quando a pessoa chegou pelo link da Raven.
+                    // Só vão quando a pessoa chegou pelo link da Raven.
                     'raven_maquina' => $dados['raven_maquina'] ?? null,
+                    'raven_identificador' => $dados['raven_identificador'] ?? null,
                 ], fn ($valor) => $valor !== null));
         } catch (\Throwable $exception) {
             Log::channel('cab')->error('cabraven_crm_error', ['message' => $exception->getMessage()]);

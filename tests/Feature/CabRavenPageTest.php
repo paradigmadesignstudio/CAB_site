@@ -89,44 +89,55 @@ class CabRavenPageTest extends TestCase
     }
 
     #[Test]
-    public function raven_link_with_machine_keeps_the_machine_in_the_form(): void
+    public function raven_link_keeps_machine_and_identifier_in_the_form(): void
     {
-        $this->get('/cabraven/350003')
+        $this->get('/cabraven/350003/PIi4ZV4yipF_6nEe')
             ->assertOk()
-            ->assertSee('name="raven_maquina" value="350003"', false);
+            ->assertSee('name="raven_maquina" value="350003"', false)
+            ->assertSee('name="raven_identificador" value="PIi4ZV4yipF_6nEe"', false);
 
-        $this->get('/cabraven')->assertOk()->assertDontSee('name="raven_maquina"', false);
+        $this->get('/cabraven')
+            ->assertOk()
+            ->assertDontSee('name="raven_maquina"', false)
+            ->assertDontSee('name="raven_identificador"', false);
     }
 
     #[Test]
     public function malformed_raven_link_is_404(): void
     {
-        $this->get('/cabraven/abc')->assertNotFound();
-        $this->get('/cabraven/'.str_repeat('9', 21))->assertNotFound();
+        // Só o número da máquina, sem identificador: formato antigo, não existe mais.
+        $this->get('/cabraven/350003')->assertNotFound();
+        $this->get('/cabraven/abc/PIi4ZV4yipF_6nEe')->assertNotFound();
+        $this->get('/cabraven/'.str_repeat('9', 21).'/PIi4ZV4yipF_6nEe')->assertNotFound();
+        $this->get('/cabraven/350003/'.str_repeat('a', 65))->assertNotFound();
+        $this->get('/cabraven/350003/abc.def')->assertNotFound();
+        $this->get('/cabraven/350003/PIi4ZV4yipF_6nEe/extra')->assertNotFound();
     }
 
     #[Test]
-    public function machine_goes_to_the_crm_and_back_to_the_same_link(): void
+    public function machine_and_identifier_go_to_the_crm_and_back_to_the_same_link(): void
     {
         $this->configureApi();
         Http::fake([self::URL => Http::response(['cliente' => false, 'lead' => 'criado'])]);
 
-        $this->post('/cabraven', $this->payload(['raven_maquina' => '350003']))
-            ->assertRedirect(route('cabraven', ['maquina' => '350003']).'#cadastro')
+        $this->post('/cabraven', $this->payload(['raven_maquina' => '350003', 'raven_identificador' => 'PIi4ZV4yipF_6nEe']))
+            ->assertRedirect('/cabraven/350003/PIi4ZV4yipF_6nEe#cadastro')
             ->assertSessionHas('cabraven_sucesso', true);
 
-        Http::assertSent(fn (Request $request) => $request['raven_maquina'] === '350003');
+        Http::assertSent(fn (Request $request) => $request['raven_maquina'] === '350003'
+            && $request['raven_identificador'] === 'PIi4ZV4yipF_6nEe');
     }
 
     #[Test]
-    public function form_without_machine_does_not_send_the_field(): void
+    public function form_without_machine_does_not_send_the_fields(): void
     {
         $this->configureApi();
         Http::fake([self::URL => Http::response(['cliente' => true])]);
 
         $this->post('/cabraven', $this->payload())->assertRedirect(route('cabraven').'#cadastro');
 
-        Http::assertSent(fn (Request $request) => ! array_key_exists('raven_maquina', $request->data()));
+        Http::assertSent(fn (Request $request) => ! array_key_exists('raven_maquina', $request->data())
+            && ! array_key_exists('raven_identificador', $request->data()));
     }
 
     #[Test]
@@ -135,7 +146,17 @@ class CabRavenPageTest extends TestCase
         $this->configureApi();
         Http::fake();
 
-        $this->post('/cabraven', $this->payload(['raven_maquina' => '../etc']))
+        $this->post('/cabraven', $this->payload(['raven_maquina' => '../etc', 'raven_identificador' => 'PIi4ZV4yipF_6nEe']))
+            ->assertSessionHasErrors('raven_maquina');
+
+        $this->post('/cabraven', $this->payload(['raven_maquina' => '350003', 'raven_identificador' => '../etc']))
+            ->assertSessionHasErrors('raven_identificador');
+
+        // Um sem o outro também é link adulterado.
+        $this->post('/cabraven', $this->payload(['raven_maquina' => '350003']))
+            ->assertSessionHasErrors('raven_identificador');
+
+        $this->post('/cabraven', $this->payload(['raven_identificador' => 'PIi4ZV4yipF_6nEe']))
             ->assertSessionHasErrors('raven_maquina');
 
         Http::assertNothingSent();

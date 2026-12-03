@@ -124,6 +124,8 @@ Configure Supervisor/systemd para manter o worker ativo.
 | URL inexistente | 404 customizado |
 | `/sou-cab` | 301 → `/oficinas` |
 | `/cabraven` | 200 — landing CAB + Raven (fora do menu) |
+| `/cabraven/350003/PIi4ZV4yipF_6nEe` | 200 — landing com máquina e identificador da Raven ocultos no formulário |
+| `/cabraven/350003` | 404 — link antigo, sem identificador |
 | `/cabraven/cnpj/33000167000101` | 200 — JSON com razão social |
 
 ### Funcional
