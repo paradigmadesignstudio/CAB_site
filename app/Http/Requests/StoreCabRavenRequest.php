@@ -42,8 +42,9 @@ class StoreCabRavenRequest extends FormRequest
             'email' => ['required', 'email', 'max:190'],
             'consentimento' => ['accepted'],
             'site_empresa' => ['nullable', 'max:0'],
-            // Campo oculto, vem do link /cabraven/{maquina} da Raven.
-            'raven_maquina' => ['nullable', 'string', 'regex:/^'.CabRavenService::FORMATO_MAQUINA.'$/'],
+            // Campos ocultos, vêm juntos do link /cabraven/{maquina}/{identificador} da Raven.
+            'raven_maquina' => ['nullable', 'required_with:raven_identificador', 'string', 'regex:/^'.CabRavenService::FORMATO_MAQUINA.'$/'],
+            'raven_identificador' => ['nullable', 'required_with:raven_maquina', 'string', 'regex:/^'.CabRavenService::FORMATO_IDENTIFICADOR.'$/'],
         ];
     }
 
@@ -65,6 +66,9 @@ class StoreCabRavenRequest extends FormRequest
             'consentimento.accepted' => 'É necessário autorizar o uso dos dados para continuar.',
             'site_empresa.max' => 'Não foi possível registrar sua solicitação.',
             'raven_maquina.regex' => 'Link da parceria inválido. Abra novamente o link enviado pela Raven.',
+            'raven_maquina.required_with' => 'Link da parceria inválido. Abra novamente o link enviado pela Raven.',
+            'raven_identificador.regex' => 'Link da parceria inválido. Abra novamente o link enviado pela Raven.',
+            'raven_identificador.required_with' => 'Link da parceria inválido. Abra novamente o link enviado pela Raven.',
         ];
     }
 }

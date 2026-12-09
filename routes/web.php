@@ -82,10 +82,14 @@ Route::post('/suporte/contato', [SupportController::class, 'storeContact'])
     ->name('support.contact');
 
 // Landing da parceria CAB + Raven — acesso só por link direto (fora do menu).
-// A Raven manda o cliente para /cabraven/{maquina}; o número da máquina segue com o pré-cadastro ao CRM.
-Route::get('/cabraven/{maquina?}', [CabRavenController::class, 'index'])
-    ->where('maquina', CabRavenService::FORMATO_MAQUINA)
+// A Raven manda o cliente para /cabraven/{maquina}/{identificador}; os dois seguem com o
+// pré-cadastro ao CRM. /cabraven só com o número da máquina não existe (404).
+Route::get('/cabraven', [CabRavenController::class, 'index'])
     ->name('cabraven');
+Route::get('/cabraven/{maquina}/{identificador}', [CabRavenController::class, 'index'])
+    ->where('maquina', CabRavenService::FORMATO_MAQUINA)
+    ->where('identificador', CabRavenService::FORMATO_IDENTIFICADOR)
+    ->name('cabraven.raven');
 Route::post('/cabraven', [CabRavenController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('cabraven.store');

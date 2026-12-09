@@ -26,10 +26,10 @@ class CabRavenController extends Controller
         private CabRavenService $service,
     ) {}
 
-    /** $maquina = identificador do cliente Raven no link /cabraven/{maquina} (opcional). */
-    public function index(?string $maquina = null): View
+    /** Número da máquina e identificador do link /cabraven/{maquina}/{identificador}; sem eles = /cabraven. */
+    public function index(?string $maquina = null, ?string $identificador = null): View
     {
-        return view('cabraven', ['ravenMaquina' => $maquina]);
+        return view('cabraven', ['ravenMaquina' => $maquina, 'ravenIdentificador' => $identificador]);
     }
 
     /**
@@ -60,9 +60,10 @@ class CabRavenController extends Controller
 
     public function store(StoreCabRavenRequest $request): RedirectResponse
     {
-        /** @var array{tipo_documento: string, nome: string, documento: string, whatsapp: string, email: string, raven_maquina?: ?string} $dados */
-        $dados = $request->safe()->only(['tipo_documento', 'nome', 'documento', 'whatsapp', 'email', 'raven_maquina']);
+        /** @var array{tipo_documento: string, nome: string, documento: string, whatsapp: string, email: string, raven_maquina?: ?string, raven_identificador?: ?string} $dados */
+        $dados = $request->safe()->only(['tipo_documento', 'nome', 'documento', 'whatsapp', 'email', 'raven_maquina', 'raven_identificador']);
         $maquina = $dados['raven_maquina'] ?? null;
+        $identificador = $dados['raven_identificador'] ?? null;
 
         $resultado = $this->service->submit($dados);
 
@@ -73,8 +74,12 @@ class CabRavenController extends Controller
             'raven_maquina' => $maquina !== null,
         ]);
 
-        // Volta para o mesmo link: o número da máquina continua na página se a pessoa enviar de novo.
-        $redirect = redirect()->to(route('cabraven', $maquina !== null ? ['maquina' => $maquina] : []).'#cadastro');
+        // Volta para o mesmo link: máquina e identificador continuam na página se a pessoa enviar de novo.
+        // A validação exige os dois juntos.
+        $link = $maquina !== null && $identificador !== null
+            ? route('cabraven.raven', ['maquina' => $maquina, 'identificador' => $identificador])
+            : route('cabraven');
+        $redirect = redirect()->to($link.'#cadastro');
 
         if ($resultado === 'lead') {
             return $redirect->with('cabraven_sucesso', true);

@@ -23,6 +23,11 @@ class StaticPageContentTest extends TestCase
     #[Test]
     public function about_us_page_receives_static_content_from_server(): void
     {
+        // A equipe muda com frequência: a página deve entregar todos os retratos do JSON.
+        $static = json_decode(file_get_contents(database_path('data/static/about-us.json')), true);
+        $teamCount = count($static['team']);
+        $this->assertGreaterThan(0, $teamCount);
+
         $this->get('/sobre-nos')
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
@@ -30,7 +35,7 @@ class StaticPageContentTest extends TestCase
                 ->has('pageContent.hero')
                 ->has('timeline', 4)
                 ->has('pillars', 4)
-                ->has('team', 11)
+                ->has('team', $teamCount)
                 ->has('events', 1)
             );
     }

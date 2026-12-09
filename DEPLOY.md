@@ -58,6 +58,9 @@ CAB_API_BASE_URL=https://crm.cambioautomaticodobrasil.com.br/api/site/
 
 GOOGLE_TAG_MANAGER_ID=GTM-N3W9TK6
 
+# Link dos botões "Assinar" em /planos (cards e CTA final)
+CAB_PLANS_SIGNUP_URL=https://crm.cambioautomaticodobrasil.com.br/cadastro
+
 # Funcionalidades
 OFICINAS_ENABLED=true          # true se /oficinas deve estar no ar
 PREVIEW_ROUTES_ENABLED=false   # manter false em produção
@@ -124,6 +127,8 @@ Configure Supervisor/systemd para manter o worker ativo.
 | URL inexistente | 404 customizado |
 | `/sou-cab` | 301 → `/oficinas` |
 | `/cabraven` | 200 — landing CAB + Raven (fora do menu) |
+| `/cabraven/350003/PIi4ZV4yipF_6nEe` | 200 — landing com máquina e identificador da Raven ocultos no formulário |
+| `/cabraven/350003` | 404 — link antigo, sem identificador |
 | `/cabraven/cnpj/33000167000101` | 200 — JSON com razão social |
 
 ### Funcional

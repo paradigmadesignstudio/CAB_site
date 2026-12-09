@@ -170,7 +170,7 @@ input.carregando{background:#fbfdff linear-gradient(90deg,transparent,#dceafa,tr
 @if ($errors->any())
 <div class="alert" role="alert">@foreach ($errors->all() as $erro)<p>{{ $erro }}</p>@endforeach</div>
 @endif
-<form method="post" action="{{ route('cabraven.store') }}#cadastro"><input type="hidden" name="_token" value="{{ csrf_token() }}">@if(($ravenMaquina ?? null) !== null)<input type="hidden" name="raven_maquina" value="{{ $ravenMaquina }}">@endif<div class="honey" aria-hidden="true"><label for="site_empresa">Site da empresa</label><input id="site_empresa" name="site_empresa" tabindex="-1" autocomplete="off"></div>
+<form method="post" action="{{ route('cabraven.store') }}#cadastro"><input type="hidden" name="_token" value="{{ csrf_token() }}">@if(($ravenMaquina ?? null) !== null && ($ravenIdentificador ?? null) !== null)<input type="hidden" name="raven_maquina" value="{{ $ravenMaquina }}"><input type="hidden" name="raven_identificador" value="{{ $ravenIdentificador }}">@endif<div class="honey" aria-hidden="true"><label for="site_empresa">Site da empresa</label><input id="site_empresa" name="site_empresa" tabindex="-1" autocomplete="off"></div>
 <fieldset class="doc-type"><legend>O cadastro será com CPF ou CNPJ?</legend><div class="doc-type-options">
 <label class="doc-type-option"><input type="radio" name="tipo_documento" value="cpf" required @checked($tipoDocumento === 'cpf')><span><strong>CPF</strong><small>Pessoa física</small></span></label>
 <label class="doc-type-option"><input type="radio" name="tipo_documento" value="cnpj" required @checked($tipoDocumento === 'cnpj')><span><strong>CNPJ</strong><small>Oficina ou empresa</small></span></label>
