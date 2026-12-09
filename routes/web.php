@@ -54,6 +54,9 @@ Route::get('/blog/marketing-para-oficinas', [BlogController::class, 'marketingWo
 Route::get('/blog/{slug}', [BlogController::class, 'post'])->name('blog.post');
 
 Route::get('/academia-cab', [AcademyController::class, 'index'])->name('academy');
+Route::get('/academia-cab/laboratorios/{slug}', [AcademyController::class, 'showLaboratory'])
+    ->where('slug', '[^/]+')
+    ->name('academy.laboratory');
 Route::post('/academia-cab/materiais/lead', [AcademyController::class, 'storeMaterialLead'])
     ->middleware('throttle:10,1')
     ->name('academy.material-lead');

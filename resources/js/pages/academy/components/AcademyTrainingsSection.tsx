@@ -7,7 +7,6 @@ import { Button } from "@/pages/ui/button";
 import type { TrainingsTableMeta } from "@/pages/plans/components/TrainingsTable";
 import type { TrainingDetailItem, TrainingGroup, TrainingRow } from "@/pages/plans/components/training-types";
 import type { AcademyTrainingsSectionContent } from "@/pages/academy/types";
-import { AcademyTrainingsCatalog } from "@/pages/academy/components/AcademyTrainingsCatalog";
 import { shuffleArray } from "@/lib/shuffleArray";
 import { cn } from "@/lib/utils";
 
@@ -214,20 +213,9 @@ export function AcademyTrainingsSection({ content, meta, groups }: AcademyTraini
         ))}
       </div>
 
-      {allTrainings.length > content.featuredCount && (
-        <AcademyTrainingsCatalog
-          trainings={allTrainings}
-          catalog={content.catalog}
-          onOpenAtIndex={openTrainingAtIndex}
-        />
-      )}
-
       <div className="mt-10 flex flex-col items-center gap-3 text-center sm:mt-12">
         <p className="max-w-xl text-sm text-[#003B7A]/65">
           Biblioteca completa com montagem, desmontagem e diagnóstico de transmissões automáticas e automatizadas.
-          {meta.totalCount > content.featuredCount
-            ? ` ${meta.totalCount} treinamentos disponíveis no catálogo acima.`
-            : null}
         </p>
         <Button
           asChild

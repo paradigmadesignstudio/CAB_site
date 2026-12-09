@@ -42,6 +42,10 @@ return [
             'CAB_API_SPONSORS',
             'https://crm.cambioautomaticodobrasil.com.br/api/site/patrocinadores',
         ),
+        'laboratories' => env(
+            'CAB_API_LABORATORIES',
+            'https://crm.cambioautomaticodobrasil.com.br/api/site/laboratorios',
+        ),
         'newsletter' => env('CAB_API_NEWSLETTER', ''),
         'home_cta' => env('CAB_API_HOME_CTA', ''),
         'support_contact' => env('CAB_API_SUPPORT_CONTACT', ''),

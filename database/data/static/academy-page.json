@@ -17,6 +17,13 @@
       "href": "#beneficios"
     }
   },
+  "laboratoriesSection": {
+    "label": "Produção de conhecimento",
+    "title": "Laboratórios CAB",
+    "description": "Quem contribui e audita o material técnico publicado pela CAB.",
+    "searchPlaceholder": "Pesquisar por laboratório ou cidade...",
+    "emptyMessage": "Nenhum laboratório encontrado para essa busca."
+  },
   "platformMaterialsSection": {
     "label": "Biblioteca CAB",
     "title": "Dicas e materiais",

@@ -85,6 +85,7 @@ class AddSecurityHeaders
             config('cab.endpoints.hotsites'),
             config('cab.endpoints.courses'),
             config('cab.endpoints.events'),
+            config('cab.endpoints.laboratories'),
         ] as $candidate) {
             $host = parse_url((string) $candidate, PHP_URL_HOST);
 
@@ -94,6 +95,13 @@ class AddSecurityHeaders
         }
 
         $directives['connect-src'] = array_values(array_unique($connectSrc));
+
+        $laboratoryOrigin = $this->httpOrigin(config('cab.endpoints.laboratories'));
+
+        if ($laboratoryOrigin !== null) {
+            $directives['img-src'][] = $laboratoryOrigin;
+            $directives['media-src'][] = $laboratoryOrigin;
+        }
 
         $this->allowLocalViteDevServer($directives);
 
@@ -113,6 +121,27 @@ class AddSecurityHeaders
         }
 
         return implode('; ', $parts);
+    }
+
+    private function httpOrigin(mixed $candidate): ?string
+    {
+        $parts = parse_url((string) $candidate);
+
+        if (! is_array($parts) || ! isset($parts['scheme'], $parts['host'])) {
+            return null;
+        }
+
+        if (! in_array($parts['scheme'], ['http', 'https'], true)) {
+            return null;
+        }
+
+        $origin = $parts['scheme'].'://'.$parts['host'];
+
+        if (isset($parts['port'])) {
+            $origin .= ':'.$parts['port'];
+        }
+
+        return $origin;
     }
 
     /**

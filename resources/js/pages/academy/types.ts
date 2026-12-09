@@ -46,6 +46,74 @@ export interface AcademyHeroContent extends HeroContent {
   secondaryCta: { label: string; href: string };
 }
 
+export interface LaboratoryCard {
+  id: number;
+  slug: string;
+  name: string;
+  logoUrl: string;
+  summary: string;
+  role: "" | "reformas" | "fluidos";
+  roleLabel: string;
+  city: string;
+  state: string;
+  country: string;
+  address: string;
+  coordinates: { lat: number; lng: number } | null;
+  cambios: string[];
+}
+
+export interface Foto {
+  id: number;
+  url: string;
+  legenda: string | null;
+  ordem: number;
+}
+
+export interface Tecnico {
+  id: number;
+  nome: string;
+  foto_url: string;
+  descricao_curta: string;
+  atividades: string | null;
+  ordem: number;
+}
+
+export interface LaboratorioData {
+  id: number;
+  nome: string;
+  slug: string;
+  logo_url: string | null;
+  descricao_curta: string | null;
+  descricao: string | null;
+  atuacao: string;
+  telefone: string | null;
+  whatsapp: string | null;
+  email: string | null;
+  site: string | null;
+  video_url: string | null;
+  video_arquivo_url: string | null;
+  logradouro: string | null;
+  numero: string | null;
+  bairro: string | null;
+  cidade: string | null;
+  estado: string | null;
+  pais: string | null;
+  endereco_completo: string;
+  latitude: number | null;
+  longitude: number | null;
+  cambios: string[];
+  fotos: Foto[];
+  tecnicos: Tecnico[];
+}
+
+export interface AcademyLaboratoriesSectionContent {
+  label: string;
+  title: string;
+  description: string;
+  searchPlaceholder: string;
+  emptyMessage: string;
+}
+
 export interface AcademyTrainingsSectionContent {
   label: string;
   title: string;
@@ -115,6 +183,7 @@ export interface AcademyPlatformMaterialsSectionData {
 export interface AcademyPageContent {
   meta: PageMeta;
   hero: AcademyHeroContent;
+  laboratoriesSection: AcademyLaboratoriesSectionContent;
   platformMaterialsSection: AcademyPlatformMaterialsSectionContent;
   trainingsSection: AcademyTrainingsSectionContent;
   benefitsSection: {
@@ -140,4 +209,5 @@ export interface AcademyPageProps {
   platformMaterialsSectionData?: AcademyPlatformMaterialsSectionData | null;
   platformMaterialCategories?: AcademyPlatformMaterialsSectionData["categories"];
   trainingsSectionData?: AcademyTrainingsSectionData | null;
+  laboratories?: LaboratoryCard[];
 }

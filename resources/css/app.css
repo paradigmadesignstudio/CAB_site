@@ -210,6 +210,29 @@
   }
 }
 
+@keyframes cab-lab-rule {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.cab-lab-rule {
+  background-image: linear-gradient(
+    90deg,
+    #ffe200 0%,
+    #2ebe67 25%,
+    #ffe200 50%,
+    #2ebe67 75%,
+    #ffe200 100%
+  );
+  animation: cab-lab-rule 9s linear infinite;
+}
+
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
+  .cab-lab-rule {
+    animation: none;
+  }
+}
+
 @keyframes home-section-in {
   from { opacity: 0; }
   to { opacity: 1; }

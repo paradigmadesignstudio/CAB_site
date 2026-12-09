@@ -1,8 +1,9 @@
-import { Deferred, usePage } from "@inertiajs/react";
+import { usePage } from "@inertiajs/react";
 import Layout from "@/pages/layout";
 import { DefaultHead } from "@/pages/components/layout/DefaultHead";
 import { PremiumPageFrame, PremiumZebraBand } from "@/pages/components/premium";
 import { HeroAcademia } from "@/pages/academy/components/HeroAcademia";
+import { AcademyLaboratoriesSection } from "@/pages/academy/components/AcademyLaboratoriesSection";
 import { FreeMaterialsCarousel } from "@/pages/academy/components/FreeMaterialsCarousel";
 import { BenefitsCardsSection } from "@/pages/academy/components/BenefitsCardSection";
 import { AcademyTestimonialsSection } from "@/pages/academy/components/AcademyTestimonialsSection";
@@ -20,8 +21,8 @@ export default function AcademyPage({
   materials = [],
   testimonials = [],
   platformMaterialsSectionData,
-  platformMaterialCategories,
   trainingsSectionData,
+  laboratories = [],
 }: AcademyPageProps) {
   const { url } = usePage();
   const { appUrl } = usePage<SeoSharedProps>().props;
@@ -41,30 +42,26 @@ export default function AcademyPage({
           <HeroAcademia content={pageContent.hero} />
         </PremiumZebraBand>
 
+        {laboratories.length > 0 && (
+          <PremiumZebraBand tone="surface" className="py-10 sm:py-14 lg:py-16">
+            <AcademyLaboratoriesSection
+              content={pageContent.laboratoriesSection}
+              laboratories={laboratories}
+            />
+          </PremiumZebraBand>
+        )}
+
         <PremiumZebraBand tone="surface" className="py-10 sm:py-14">
           <FreeMaterialsCarousel materials={materials} />
         </PremiumZebraBand>
 
         <PremiumZebraBand tone="canvas" className="py-0">
           {platformMaterialsSectionData && platformMaterialsSectionData.featured.length > 0 && (
-            <Deferred
-              data="platformMaterialCategories"
-              fallback={
-                <AcademyPlatformMaterialsSection
-                  content={pageContent.platformMaterialsSection}
-                  meta={platformMaterialsSectionData.meta}
-                  featured={platformMaterialsSectionData.featured}
-                  categories={[]}
-                />
-              }
-            >
-              <AcademyPlatformMaterialsSection
-                content={pageContent.platformMaterialsSection}
-                meta={platformMaterialsSectionData.meta}
-                featured={platformMaterialsSectionData.featured}
-                categories={platformMaterialCategories ?? []}
-              />
-            </Deferred>
+            <AcademyPlatformMaterialsSection
+              content={pageContent.platformMaterialsSection}
+              meta={platformMaterialsSectionData.meta}
+              featured={platformMaterialsSectionData.featured}
+            />
           )}
         </PremiumZebraBand>
 

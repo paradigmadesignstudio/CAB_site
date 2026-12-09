@@ -6,6 +6,7 @@ use App\Http\Requests\StoreAcademyMaterialLeadRequest;
 use App\Jobs\Cab\SubmitAcademyMaterialLeadJob;
 use App\Services\Cab\Academy\AcademyMaterialLeadService;
 use App\Services\Cab\Academy\AcademyService;
+use App\Services\Cab\Academy\LaboratoriesService;
 use App\Services\Cab\Academy\PlatformMaterialsService;
 use App\Services\Cab\Plans\CoursesService;
 use App\Services\Site\PageContentService;
@@ -21,6 +22,7 @@ class AcademyController extends Controller
         private CoursesService $coursesService,
         private PlatformMaterialsService $platformMaterialsService,
         private PageContentService $pageContentService,
+        private LaboratoriesService $laboratoriesService,
     ) {}
 
     public function index(): Response
@@ -38,9 +40,20 @@ class AcademyController extends Controller
             'pageContent' => $this->pageContentService->academyPage(),
             'trainingsSectionData' => $this->coursesService->getTrainingsSectionPayload(),
             'platformMaterialsSectionData' => $materials,
-            'platformMaterialCategories' => Inertia::defer(
-                fn (): array => $this->platformMaterialsService->getSectionPayload()['categories'] ?? [],
-            ),
+            'laboratories' => $this->laboratoriesService->list(),
+        ]);
+    }
+
+    public function showLaboratory(string $slug): Response
+    {
+        $laboratory = $this->laboratoriesService->find($slug);
+
+        if ($laboratory === null) {
+            abort(404);
+        }
+
+        return Inertia::render('academy/laboratory/page', [
+            'laboratory' => $laboratory,
         ]);
     }
 

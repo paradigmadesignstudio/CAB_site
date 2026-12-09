@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { ArrowRight, BookOpen, Layers, Lock } from "lucide-react";
+import { ArrowRight, BookOpen, Lock } from "lucide-react";
 import { PremiumSectionHeader } from "@/pages/components/premium";
 import { BlogCardImage } from "@/pages/blog/components/BlogCardImage";
 import { Button } from "@/pages/ui/button";
@@ -9,13 +9,10 @@ import type {
   AcademyPlatformMaterialsSectionContent,
   AcademyPlatformMaterialsSectionData,
 } from "@/pages/academy/types";
-import { AcademyPlatformMaterialsCatalog } from "@/pages/academy/components/AcademyPlatformMaterialsCatalog";
-
 interface AcademyPlatformMaterialsSectionProps {
   content: AcademyPlatformMaterialsSectionContent;
   meta: AcademyPlatformMaterialsSectionData["meta"];
   featured: AcademyPlatformMaterialCard[];
-  categories: AcademyPlatformMaterialsSectionData["categories"];
 }
 
 function FeaturedMaterialCard({
@@ -70,16 +67,10 @@ export function AcademyPlatformMaterialsSection({
   content,
   meta,
   featured,
-  categories,
 }: AcademyPlatformMaterialsSectionProps) {
   const featuredMaterials = useMemo(
     () => featured.slice(0, Math.max(1, content.featuredCount)),
     [content.featuredCount, featured],
-  );
-
-  const allMaterials = useMemo(
-    () => categories.flatMap((category) => category.materials),
-    [categories],
   );
 
   if (meta.totalCount <= 0 || featuredMaterials.length === 0) {
@@ -128,18 +119,6 @@ export function AcademyPlatformMaterialsSection({
         </Button>
       </div>
 
-      <div className="mb-3 flex items-center gap-2">
-        <Layers className="size-4 text-[#009739]" />
-        <p className="font-mono text-[10px] font-bold uppercase tracking-[0.2em] text-[#009739]">
-          {content.catalog.title}
-        </p>
-      </div>
-
-      <AcademyPlatformMaterialsCatalog
-        materials={allMaterials}
-        catalog={content.catalog}
-        exclusiveBadge={content.exclusiveBadge}
-      />
     </section>
   );
 }

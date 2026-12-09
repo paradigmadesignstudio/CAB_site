@@ -82,10 +82,14 @@ class CabApiClient
     /**
      * @return array<int, mixed>
      */
-    public function getAbsolute(string $url): array
+    public function getAbsolute(string $url, bool $fresh = false, ?int $timeout = null): array
     {
         if (! config('cab.enabled')) {
             return [];
+        }
+
+        if ($fresh) {
+            return $this->fetchGet($url, $timeout) ?? [];
         }
 
         return $this->rememberGet($url);
@@ -94,10 +98,14 @@ class CabApiClient
     /**
      * @return array<string, mixed>|null
      */
-    public function getAbsoluteOne(string $url): ?array
+    public function getAbsoluteOne(string $url, bool $fresh = false, ?int $timeout = null): ?array
     {
         if (! config('cab.enabled')) {
             return null;
+        }
+
+        if ($fresh) {
+            return $this->fetchGetOne($url, $timeout);
         }
 
         $ttl = (int) config('cab.cache_ttl', 600);
@@ -124,14 +132,12 @@ class CabApiClient
     /**
      * @return array<string, mixed>|null
      */
-    private function fetchGetOne(string $url): ?array
+    private function fetchGetOne(string $url, ?int $timeout = null): ?array
     {
         $startedAt = microtime(true);
 
         try {
-            $response = Http::timeout(config('cab.timeout'))
-                ->acceptJson()
-                ->get($url);
+            $response = $this->getJson($url, $timeout);
 
             $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
 
@@ -218,14 +224,12 @@ class CabApiClient
     /**
      * @return array<int, mixed>|null null quando a requisição falha (não cachear)
      */
-    private function fetchGet(string $url): ?array
+    private function fetchGet(string $url, ?int $timeout = null): ?array
     {
         $startedAt = microtime(true);
 
         try {
-            $response = Http::timeout(config('cab.timeout'))
-                ->acceptJson()
-                ->get($url);
+            $response = $this->getJson($url, $timeout);
 
             $durationMs = (int) round((microtime(true) - $startedAt) * 1000);
 
@@ -259,6 +263,18 @@ class CabApiClient
 
             return null;
         }
+    }
+
+    private function getJson(string $url, ?int $timeout = null): \Illuminate\Http\Client\Response
+    {
+        $seconds = $timeout ?? (int) config('cab.timeout');
+        $pending = Http::timeout($seconds)->acceptJson();
+
+        if ($timeout !== null) {
+            $pending = $pending->connectTimeout(min(3, $seconds));
+        }
+
+        return $pending->get($url);
     }
 
     /**
