@@ -58,6 +58,9 @@ CAB_API_BASE_URL=https://crm.cambioautomaticodobrasil.com.br/api/site/
 
 GOOGLE_TAG_MANAGER_ID=GTM-N3W9TK6
 
+# Link dos botões "Assinar" em /planos (cards e CTA final)
+CAB_PLANS_SIGNUP_URL=https://crm.cambioautomaticodobrasil.com.br/cadastro
+
 # Funcionalidades
 OFICINAS_ENABLED=true          # true se /oficinas deve estar no ar
 PREVIEW_ROUTES_ENABLED=false   # manter false em produção

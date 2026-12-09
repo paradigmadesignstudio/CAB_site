@@ -4,10 +4,11 @@ interface FinalCTAProps {
   title: string;
   description: string;
   buttonText: string;
-  link: string;
+  /** Vem de CAB_PLANS_SIGNUP_URL; ausente quando a variável não está no .env. */
+  link?: string;
 }
 
-export function FinalCTA({ link, ...props }: FinalCTAProps) {
+export function FinalCTA({ link = "", ...props }: FinalCTAProps) {
   const isExternal =
     link.startsWith("http://") || link.startsWith("https://");
 
