@@ -43,7 +43,9 @@ class AcademyPlatformMaterialsSectionTest extends TestCase
             ->has('pageContent.platformMaterialsSection')
             ->has('platformMaterialsSectionData.meta.totalCount')
             ->has('platformMaterialsSectionData.featured', 1)
-            ->has('platformMaterialsSectionData.categories', 1)
+            // O catálogo completo não vai no payload inicial; a página mostra só os destaques.
+            ->has('platformMaterialsSectionData.categories', 0)
+            ->where('platformMaterialsSectionData.meta.categoryCount', 1)
             ->where('platformMaterialsSectionData.featured.0.title', 'Boletim 6T40')
         );
     }
