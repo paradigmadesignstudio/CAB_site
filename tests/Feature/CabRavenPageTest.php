@@ -330,4 +330,218 @@ class CabRavenPageTest extends TestCase
     {
         $this->get('/')->assertDontSee('/cabraven', false);
     }
+
+    // ------------------------------------------------ entrada por POST da Raven (/cabraven/a/{codigo})
+
+    private const CODIGO = 'Xk9Qe2r7Tb0Lm4NpZc8Wv1Ya6Hs3Jd5Fg0Ku2Rt9';
+
+    private const CODIGO_URL = 'https://crm.test/api/v1/site/cabraven/codigo';
+
+    #[Test]
+    public function codigo_valido_guarda_serial_na_sessao_e_redireciona_para_cabraven_limpo(): void
+    {
+        $this->configureApi();
+        Http::fake([self::CODIGO_URL => Http::response([
+            'serial' => '350003', 'identificador' => 'PIi4ZV4yipF_6nEe', 'situacao' => 'ja_registrado', 'aceita_link_antigo' => true,
+        ])]);
+
+        $this->get('/cabraven/a/'.self::CODIGO)
+            ->assertRedirect(route('cabraven'))
+            ->assertSessionHas('cabraven_raven.maquina', '350003')
+            ->assertSessionHas('cabraven_raven.codigo', self::CODIGO);
+
+        Http::assertSent(fn (Request $request) => $request->url() === self::CODIGO_URL
+            && $request->hasHeader('Authorization', 'Bearer t')
+            && $request['codigo'] === self::CODIGO);
+
+        $this->get('/cabraven')
+            ->assertOk()
+            ->assertSee('name="tipo_documento"', false)
+            ->assertDontSee('350003')
+            ->assertDontSee('name="raven_maquina"', false)
+            ->assertDontSee(self::CODIGO);
+    }
+
+    #[Test]
+    public function codigo_expirado_abre_formulario_sem_serial(): void
+    {
+        $this->configureApi();
+        Http::fake([self::CODIGO_URL => Http::response(['message' => 'Código já usado ou expirado.', 'aceita_link_antigo' => true], 410)]);
+
+        $this->withSession(['cabraven_raven' => ['maquina' => '999', 'identificador' => null, 'codigo' => 'x', 'situacao' => 'ja_registrado']])
+            ->get('/cabraven/a/'.self::CODIGO)
+            ->assertRedirect(route('cabraven'))
+            ->assertSessionMissing('cabraven_raven');
+    }
+
+    #[Test]
+    public function codigo_fora_do_formato_e_404(): void
+    {
+        $this->get('/cabraven/a/curto')->assertNotFound();
+        $this->get('/cabraven/a/'.str_repeat('a', 41))->assertNotFound();
+    }
+
+    #[Test]
+    public function envio_do_formulario_leva_serial_e_codigo_da_sessao(): void
+    {
+        $this->configureApi();
+        Http::fake([self::URL => Http::response(['cliente' => false, 'lead' => 'criado'])]);
+
+        $this->withSession(['cabraven_raven' => [
+            'maquina' => '350003', 'identificador' => 'PIi4ZV4yipF_6nEe', 'codigo' => self::CODIGO, 'situacao' => 'ja_registrado',
+        ]])
+            ->post('/cabraven', $this->payload())
+            ->assertRedirect(route('cabraven').'#cadastro')
+            ->assertSessionHas('cabraven_sucesso', true);
+
+        Http::assertSent(fn (Request $request) => $request->url() === self::URL
+            && $request['raven_maquina'] === '350003'
+            && $request['raven_identificador'] === 'PIi4ZV4yipF_6nEe'
+            && $request['raven_codigo'] === self::CODIGO);
+    }
+
+    #[Test]
+    public function assinante_ativo_ve_mensagem_e_whatsapp_sem_formulario(): void
+    {
+        $this->withSession(['cabraven_raven' => [
+            'maquina' => '350003', 'identificador' => null, 'codigo' => self::CODIGO, 'situacao' => 'assinante_ativo',
+        ]])
+            ->get('/cabraven')
+            ->assertOk()
+            ->assertSee('Você já é assinante CAB')
+            ->assertSee('https://wa.me/', false)
+            ->assertDontSee('name="tipo_documento" value="cpf"', false);
+    }
+
+    #[Test]
+    public function reabrir_o_mesmo_codigo_mantem_o_serial_da_sessao(): void
+    {
+        $this->configureApi();
+        Http::fake([self::CODIGO_URL => Http::response(['message' => 'Código já usado ou expirado.', 'aceita_link_antigo' => true], 410)]);
+
+        $this->withSession(['cabraven_raven' => ['maquina' => '350003', 'identificador' => null, 'codigo' => self::CODIGO, 'situacao' => 'ja_registrado']])
+            ->get('/cabraven/a/'.self::CODIGO)
+            ->assertRedirect(route('cabraven'))
+            ->assertSessionHas('cabraven_raven.maquina', '350003');
+    }
+
+    // ------------------------------------------------ link assinado da Raven (/cabraven?sn=&sig=)
+
+    private const ASSINATURA_URL = 'https://crm.test/api/v1/site/cabraven/assinatura';
+
+    private const SIG = 'YtpZsO9qCgtHR1XO';
+
+    #[Test]
+    public function link_assinado_valido_guarda_serial_na_sessao_e_limpa_o_endereco(): void
+    {
+        $this->configureApi();
+        Http::fake([self::ASSINATURA_URL => Http::response(['serial' => '350003', 'situacao' => 'ja_registrado'])]);
+
+        $this->get('/cabraven?sn=350003&sig='.self::SIG)
+            ->assertRedirect(route('cabraven'))
+            ->assertSessionHas('cabraven_raven.maquina', '350003')
+            ->assertSessionHas('cabraven_raven.assinatura', self::SIG);
+
+        Http::assertSent(fn (Request $request) => $request->url() === self::ASSINATURA_URL
+            && $request->hasHeader('Authorization', 'Bearer t')
+            && $request['sn'] === '350003'
+            && $request['sig'] === self::SIG);
+
+        $this->get('/cabraven')->assertOk()->assertDontSee('350003')->assertDontSee(self::SIG)
+            ->assertSee('name="tipo_documento" value="cpf"', false);
+    }
+
+    #[Test]
+    public function link_assinado_invalido_abre_formulario_sem_serial(): void
+    {
+        $this->configureApi();
+        Http::fake([self::ASSINATURA_URL => Http::response(['message' => 'Assinatura inválida.'], 403)]);
+
+        $this->get('/cabraven?sn=350003&sig=AAAAAAAAAAAAAAAA')
+            ->assertRedirect(route('cabraven'))
+            ->assertSessionMissing('cabraven_raven');
+    }
+
+    #[Test]
+    public function link_assinado_mal_formado_nem_consulta_o_crm(): void
+    {
+        $this->configureApi();
+        Http::fake();
+
+        $this->get('/cabraven?sn=35A&sig='.self::SIG)->assertRedirect(route('cabraven'))->assertSessionMissing('cabraven_raven');
+        $this->get('/cabraven?sn=350003&sig=curta')->assertRedirect(route('cabraven'));
+
+        Http::assertNothingSent();
+    }
+
+    #[Test]
+    public function recarregar_o_mesmo_link_assinado_nao_conta_de_novo(): void
+    {
+        $this->configureApi();
+        Http::fake();
+
+        $this->withSession(['cabraven_raven' => ['maquina' => '350003', 'identificador' => null, 'assinatura' => self::SIG, 'situacao' => 'ja_registrado']])
+            ->get('/cabraven?sn=350003&sig='.self::SIG)
+            ->assertRedirect(route('cabraven'))
+            ->assertSessionHas('cabraven_raven.maquina', '350003');
+
+        Http::assertNothingSent();
+    }
+
+    #[Test]
+    public function envio_do_formulario_leva_serial_e_assinatura_da_sessao(): void
+    {
+        $this->configureApi();
+        Http::fake([self::URL => Http::response(['cliente' => false, 'lead' => 'criado'])]);
+
+        $this->withSession(['cabraven_raven' => ['maquina' => '350003', 'identificador' => null, 'assinatura' => self::SIG, 'situacao' => 'ja_registrado']])
+            ->post('/cabraven', $this->payload())
+            ->assertRedirect(route('cabraven').'#cadastro');
+
+        Http::assertSent(fn (Request $request) => $request->url() === self::URL
+            && $request['raven_maquina'] === '350003'
+            && $request['raven_assinatura'] === self::SIG
+            && ! array_key_exists('raven_codigo', $request->data()));
+    }
+
+    #[Test]
+    public function assinante_ativo_pelo_link_assinado_ve_whatsapp(): void
+    {
+        $this->configureApi();
+        Http::fake([self::ASSINATURA_URL => Http::response(['serial' => '350003', 'situacao' => 'assinante_ativo'])]);
+
+        $this->get('/cabraven?sn=350003&sig='.self::SIG);
+        $this->get('/cabraven')->assertOk()->assertSee('Você já é assinante CAB');
+    }
+
+    /**
+     * CAB_API_CABRAVEN com http:// fez o CRM redirecionar para https e o POST virar GET (405).
+     * As três chamadas ao CRM seguem redirecionamento mantendo o POST, só para https.
+     */
+    #[Test]
+    public function chamadas_ao_crm_mantem_o_post_no_redirecionamento(): void
+    {
+        $this->configureApi();
+        $opcoes = [];
+        Http::fake(function (Request $request, array $options) use (&$opcoes) {
+            $opcoes[] = $options['allow_redirects'] ?? null;
+
+            return Http::response(['serial' => '350003', 'situacao' => 'novo', 'cliente_cab' => false], 200);
+        });
+
+        $servico = app(\App\Services\Cab\CabRaven\CabRavenService::class);
+        $servico->validarAssinatura('350003', self::SIG);
+        $servico->trocarCodigo(self::CODIGO);
+        $servico->submit([
+            'tipo_documento' => 'cpf', 'documento' => '529.982.247-25', 'nome' => 'Teste',
+            'email' => 'a@b.com', 'whatsapp' => '11988887766',
+        ]);
+
+        $this->assertCount(3, $opcoes);
+        foreach ($opcoes as $redirecionamento) {
+            $this->assertIsArray($redirecionamento);
+            $this->assertTrue($redirecionamento['strict']);
+            $this->assertSame(['https'], $redirecionamento['protocols']);
+        }
+    }
 }

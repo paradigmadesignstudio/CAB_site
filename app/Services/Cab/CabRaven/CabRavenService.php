@@ -5,6 +5,7 @@ namespace App\Services\Cab\CabRaven;
 use App\Services\Cab\CabApiClient;
 use App\Support\DocumentoBrasileiro;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -24,6 +25,94 @@ class CabRavenService
         private CabApiClient $api,
     ) {}
 
+    /** Código de uso único da URL que o CRM devolve à Raven (/cabraven/a/{codigo}); o mesmo formato do CRM. */
+    public const FORMATO_CODIGO = '[A-Za-z0-9]{40}';
+
+    /**
+     * Troca o código de uso único pelo serial no CRM (uma vez só).
+     *
+     * @return array{maquina: string, identificador: ?string, situacao: string}|null
+     *         null = código usado, expirado, desconhecido, CRM fora do ar ou não configurado
+     */
+    public function trocarCodigo(string $codigo): ?array
+    {
+        if (! $this->configured()) {
+            return null;
+        }
+
+        try {
+            $response = $this->crm()->post(rtrim($this->api->buildUrl((string) config('cab.endpoints.cabraven')), '/').'/codigo', ['codigo' => $codigo]);
+        } catch (\Throwable $exception) {
+            Log::channel('cab')->error('cabraven_codigo_error', ['message' => $exception->getMessage()]);
+
+            return null;
+        }
+
+        $serial = $response->json('serial');
+
+        if (! $response->successful() || ! is_string($serial) || preg_match('/^'.self::FORMATO_MAQUINA.'$/', $serial) !== 1) {
+            // Sem código nem serial no log.
+            Log::channel('cab')->info('cabraven_codigo_recusado', ['http_status' => $response->status()]);
+
+            return null;
+        }
+
+        $identificador = $response->json('identificador');
+
+        return [
+            'maquina' => $serial,
+            'identificador' => is_string($identificador) && preg_match('/^'.self::FORMATO_IDENTIFICADOR.'$/', $identificador) === 1 ? $identificador : null,
+            'situacao' => (string) $response->json('situacao'),
+        ];
+    }
+
+    /** Assinatura do link /cabraven?sn=&sig= (12 bytes em base64url sem "="). */
+    public const FORMATO_ASSINATURA = '[A-Za-z0-9_-]{16}';
+
+    /**
+     * Link assinado da Raven: o CRM (que tem a chave) confere a assinatura e registra o serial.
+     *
+     * @return array{maquina: string, identificador: null, situacao: string}|null
+     *         null = assinatura inválida, CRM fora do ar ou não configurado
+     */
+    public function validarAssinatura(string $serial, string $assinatura): ?array
+    {
+        if (! $this->configured()) {
+            return null;
+        }
+
+        try {
+            $response = $this->crm()->post(rtrim($this->api->buildUrl((string) config('cab.endpoints.cabraven')), '/').'/assinatura', ['sn' => $serial, 'sig' => $assinatura]);
+        } catch (\Throwable $exception) {
+            Log::channel('cab')->error('cabraven_assinatura_error', ['message' => $exception->getMessage()]);
+
+            return null;
+        }
+
+        if (! $response->successful() || $response->json('serial') !== $serial) {
+            // Sem serial nem assinatura no log.
+            Log::channel('cab')->info('cabraven_assinatura_recusada', ['http_status' => $response->status()]);
+
+            return null;
+        }
+
+        return ['maquina' => $serial, 'identificador' => null, 'situacao' => (string) $response->json('situacao')];
+    }
+
+    /**
+     * Cliente HTTP das chamadas ao CRM. Se o endereço do .env vier com http://, o CRM
+     * redireciona para https: "strict" mantém o POST (sem ele vira GET e o CRM devolve 405);
+     * só redireciona para https, nunca de volta para http.
+     */
+    private function crm(): PendingRequest
+    {
+        return Http::timeout(min(10, (int) config('cab.timeout', 30)))
+            ->withOptions(['allow_redirects' => ['max' => 3, 'strict' => true, 'referer' => false, 'protocols' => ['https']]])
+            ->withToken((string) config('cab.site_token'))
+            ->acceptJson()
+            ->asJson();
+    }
+
     public function configured(): bool
     {
         return (bool) config('cab.enabled')
@@ -40,16 +129,13 @@ class CabRavenService
      */
     public function submit(array $dados): ?string
     {
+        // raven_codigo (opcional) acompanha o serial que veio da sessão do fluxo novo.
         if (! $this->configured()) {
             return null;
         }
 
         try {
-            $response = Http::timeout(min(10, (int) config('cab.timeout', 30)))
-                ->withToken((string) config('cab.site_token'))
-                ->acceptJson()
-                ->asJson()
-                ->post($this->api->buildUrl((string) config('cab.endpoints.cabraven')), array_filter([
+            $response = $this->crm()->post($this->api->buildUrl((string) config('cab.endpoints.cabraven')), array_filter([
                     'tipo_documento' => $dados['tipo_documento'],
                     'documento' => DocumentoBrasileiro::digitos($dados['documento']),
                     'nome' => $dados['nome'],
@@ -58,6 +144,10 @@ class CabRavenService
                     // Só vão quando a pessoa chegou pelo link da Raven.
                     'raven_maquina' => $dados['raven_maquina'] ?? null,
                     'raven_identificador' => $dados['raven_identificador'] ?? null,
+                    // Prova de que o serial veio do POST da Raven (/cabraven/a/{codigo}).
+                    'raven_codigo' => $dados['raven_codigo'] ?? null,
+                    // Prova pelo link assinado (/cabraven?sn=&sig=).
+                    'raven_assinatura' => $dados['raven_assinatura'] ?? null,
                 ], fn ($valor) => $valor !== null));
         } catch (\Throwable $exception) {
             Log::channel('cab')->error('cabraven_crm_error', ['message' => $exception->getMessage()]);
@@ -180,6 +270,14 @@ class CabRavenService
      * @param  bool  $assinanteConfirmado  true só quando o CRM confirmou assinatura ativa;
      *                                     sem confirmação (CRM fora do ar, erro) o texto fica neutro.
      */
+    /** Assinante ativo que chegou pela máquina Raven: WhatsApp da equipe, sem formulário. */
+    public function whatsappAssinanteUrl(): string
+    {
+        $numero = DocumentoBrasileiro::digitos((string) config('cab.cabraven.whatsapp'));
+
+        return 'https://wa.me/'.$numero.'?text='.rawurlencode('Olá! Sou assinante CAB e cheguei pela máquina Raven. Quero ver minha condição na parceria CAB + Raven.');
+    }
+
     public function whatsappUrl(array $dados, bool $assinanteConfirmado = false): string
     {
         $tipo = $dados['tipo_documento'];

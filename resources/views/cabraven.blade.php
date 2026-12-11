@@ -165,6 +165,8 @@ input.carregando{background:#fbfdff linear-gradient(90deg,transparent,#dceafa,tr
 <div class="alert success" id="confirmacao" data-abrir-whatsapp="1"><h3>Tudo certo!</h3><p>Estamos abrindo o WhatsApp da equipe CAB com os seus dados. Se não abrir automaticamente, toque no botão abaixo.</p><p><a class="btn green" href="{{ session('cabraven_whatsapp') }}" rel="noopener">Abrir WhatsApp <span aria-hidden="true">→</span></a></p></div>
 @elseif (session('cabraven_sucesso'))
 <div class="alert success"><h3>Cadastro recebido!</h3><p>Obrigado! Nossa equipe comercial vai entrar em contato pelo WhatsApp informado para apresentar sua condição especial.</p></div>
+@elseif ($ravenAssinante ?? false)
+<div class="alert success" id="assinante-raven"><h3>Você já é assinante CAB</h3><p>Esta máquina Raven está ligada a uma assinatura CAB ativa. Fale com a nossa equipe pelo WhatsApp para ver a sua condição na parceria.</p><p><a class="btn green" href="{{ $whatsappAssinante }}" rel="noopener">Falar no WhatsApp <span aria-hidden="true">→</span></a></p></div>
 @else
 @php($tipoDocumento = old('tipo_documento'))
 @if ($errors->any())

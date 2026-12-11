@@ -90,6 +90,11 @@ Route::get('/cabraven/{maquina}/{identificador}', [CabRavenController::class, 'i
     ->where('maquina', CabRavenService::FORMATO_MAQUINA)
     ->where('identificador', CabRavenService::FORMATO_IDENTIFICADOR)
     ->name('cabraven.raven');
+// Fluxo novo: a Raven avisa o CRM por POST e abre esta URL (código de uso único, 15 min).
+Route::get('/cabraven/a/{codigo}', [CabRavenController::class, 'acesso'])
+    ->where('codigo', CabRavenService::FORMATO_CODIGO)
+    ->middleware('throttle:20,1')
+    ->name('cabraven.acesso');
 Route::post('/cabraven', [CabRavenController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('cabraven.store');
